@@ -53,6 +53,14 @@ svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .medal{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:700;font-size:13px;background:var(--surface-2)}
 .medal.m1{background:#FDE68A;color:#78350F}.medal.m2{background:#E2E8F0;color:#1E293B}.medal.m3{background:#FED7AA;color:#7C2D12}
 .nav button{white-space:nowrap}
+html.cloud{height:100%;overflow:hidden}
+html.cloud body{height:100%;overflow-y:scroll;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+html.cloud body::-webkit-scrollbar{width:12px}
+html.cloud body::-webkit-scrollbar-track{background:var(--surface-2)}
+html.cloud body::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:8px;border:3px solid var(--surface-2)}
+html.cloud body::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+@media (max-width:1240px) and (min-width:981px){.nav button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.nav button{padding:9px 12px}}
+
 @media (max-width:1320px){.userchip .who{display:none}.userchip{padding:3px}.brand small{display:none}.nav button{padding:9px 10px}}
 .icon-btn{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer;color:var(--fg)}
 .icon-btn:hover{background:var(--surface-2)}
@@ -211,6 +219,7 @@ const NK = { user:null, board:[], boardAt:null, store:"", seq:0, started:false, 
   refresh(){ this.send({kind:"refresh",seq:++this.seq}); }
 };
 if(CLOUD){
+  document.documentElement.classList.add("cloud");
   window.addEventListener("message",e=>{ const d=e.data; if(!d||d.type!=="streamlit:render") return; const a=d.args||{};
     NK.user=a.user||NK.user; NK.board=a.board||[]; NK.boardAt=a.board_at||null; NK.store=a.store||"";
     if(!NK.started){ NK.started=true; if(a.state) S=Object.assign(S,a.state); if(NK._firstCb) NK._firstCb(); }
@@ -225,6 +234,7 @@ const isBm = id=>S.bm.includes(id);
 function toggleBm(id){ S.bm = isBm(id)?S.bm.filter(x=>x!==id):[...S.bm,id]; save(); }
 
 /* ---------- helpers ---------- */
+function toTop(){ window.scrollTo(0,0); document.body.scrollTop=0; }
 const $ = s=>document.querySelector(s);
 const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const paras = s=>String(s).split("\n").map(t=>`<p>${esc(t)}</p>`).join("");
@@ -268,7 +278,7 @@ $("#btnSearch").onclick=()=>go("search");
 const VIEWS=[["home","Tổng quan","home"],["cases","Ca lâm sàng","steth"],["practice","Luyện tập","list"],["exam","Thi thử","timer"],["review","Ôn tập","bm"]].concat(CLOUD?[["rank","Xếp hạng","trophy"]]:[]);
 function renderNav(cur){
   const base = cur.split("/")[0];
-  const html = VIEWS.map(([k,l,i])=>`<button data-go="${k}" ${base===k?'aria-current="page"':''}>${ic(i)}<span>${l}</span></button>`).join("");
+  const html = VIEWS.map(([k,l,i])=>`<button data-go="${k}" title="${l}" ${base===k?'aria-current="page"':''}>${ic(i)}<span>${l}</span></button>`).join("");
   $("#nav").innerHTML=html; $("#bnav").innerHTML=html;
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
 }
@@ -278,7 +288,7 @@ window.addEventListener("hashchange",route);
 function route(){
   const h = location.hash.slice(1)||"home"; const [v,a] = h.split("/");
   if(examTimer && v!=="exam"){ clearInterval(examTimer); examTimer=null; }
-  keyHandler=null; renderNav(h); window.scrollTo(0,0);
+  keyHandler=null; renderNav(h); toTop();
   const fn = {home:viewHome,cases:viewCases,"case":viewCase,practice:viewPractice,exam:viewExam,review:viewReview,search:viewSearch,rank:CLOUD?viewRank:viewHome}[v]||viewHome;
   fn(a); $("#main").focus({preventScroll:true});
 }
@@ -566,7 +576,7 @@ function runExam(qs,secs,scope){
       <div class="list-q">${list.map(([q,k])=>(q.cid&&(k===0||qs[k-1].cid!==q.cid)?`<details class="ctx"><summary>${ic("file")}Ca ${q.cid}: ${esc(CBY[q.cid].title)}</summary><div class="in">${esc(ctxText(CASEQ[q.cid][CASEQ[q.cid].length-1]))}</div></details>`:"")+reviewCard(q,ans[q.id],k+1)).join("")||'<div class="empty">Không có câu nào.</div>'}</div>`;
       $("#newx").onclick=()=>viewExam(); $("#rf").onclick=e=>{const b=e.target.closest("button"); if(b){filter=b.dataset.v; drawRes();}};
     }
-    drawRes(); window.scrollTo(0,0);
+    drawRes(); toTop();
   }
   if(examTimer) clearInterval(examTimer);
   examTimer=setInterval(()=>{ const s=left(); const t=$("#tm"); if(t){ t.textContent=fmt(s); t.classList.toggle("low",s<300);} if(s<=0){ finish(); alertBox("Hết giờ","Bài thi đã được nộp tự động."); } },1000);
